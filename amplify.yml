@@ -1,16 +1,23 @@
+version: 1
+
 frontend:
   phases:
     preBuild:
       commands:
-        - npm install --legacy-peer-deps
-        - echo "========== AMPLIFY YAML IS RUNNING =========="
+        - echo "CUSTOM AMPLIFY YAML IS RUNNING"
         - pwd
         - ls -la
-        - echo "========== GENERATING OUTPUTS =========="
+        - npm ci --legacy-peer-deps
         - npx ampx generate outputs --branch $AWS_BRANCH --app-id $AWS_APP_ID --out-dir .
-        - echo "========== VERIFYING OUTPUTS =========="
         - ls -la amplify_outputs.json
         - test -f amplify_outputs.json
     build:
       commands:
         - npm run build
+  artifacts:
+    baseDirectory: dist
+    files:
+      - '**/*'
+  cache:
+    paths:
+      - node_modules/**/*
