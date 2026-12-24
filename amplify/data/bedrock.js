@@ -33,35 +33,24 @@ export function response(ctx) {
   if (ctx.error) {
     return {
       body: "",
-      error: ctx.error.message || JSON.stringify(ctx.error),
+      error: ctx.error.message,
     };
   }
 
-  try {
-    const parsedBody =
-      typeof ctx.result.body === "string"
-        ? JSON.parse(ctx.result.body)
-        : ctx.result.body;
+  const statusCode = ctx.result.statusCode;
+  const parsedBody = JSON.parse(ctx.result.body);
 
-    const recipe = parsedBody?.content?.find(
-      (item) => item.type === "text"
-    )?.text;
-
-    if (!recipe) {
-      return {
-        body: "",
-        error: `Unexpected Bedrock response: ${JSON.stringify(parsedBody)}`,
-      };
-    }
-
-    return {
-      body: recipe,
-      error: null,
-    };
-  } catch (error) {
+  if (statusCode < 200 || statusCode >= 300) {
     return {
       body: "",
-      error: `Bedrock response parsing failed: ${String(error)}`,
+      error: JSON.stringify(parsedBody),
     };
   }
+
+  const recipe = parsedBody.content[0].text;
+
+  return {
+    body: recipe,
+    error: null,
+  };
 }
