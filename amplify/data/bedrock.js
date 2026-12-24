@@ -1,43 +1,67 @@
 export function request(ctx) {
-    const { ingredients = [] } = ctx.args;
-  
-    // Construct the prompt with the provided ingredients
-    const prompt = `Suggest a recipe idea using these ingredients: ${ingredients.join(", ")}.`;
-  
-    // Return the request configuration
-    return {
-      resourcePath: `/model/anthropic.claude-3-5-sonnet-20241022-v2:0/invoke`,
-      method: "POST",
-      params: {
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          anthropic_version: "bedrock-2023-05-31",
-          max_tokens: 1000,
-          messages: [
-            {
-              role: "user",
-              content: [
-                {
-                  type: "text",
-                  text: prompt,
-                },
-              ],
-            },
-          ],
-        }),
+  const { ingredients = [] } = ctx.args;
+
+  const prompt = `Suggest a detailed recipe using these ingredients: ${ingredients.join(", ")}. Include ingredients, preparation steps, cooking time, and serving suggestions.`;
+
+  return {
+    resourcePath: "/model/global.anthropic.claude-sonnet-4-6/invoke",
+    method: "POST",
+    params: {
+      headers: {
+        "Content-Type": "application/json",
       },
+      body: JSON.stringify({
+        anthropic_version: "bedrock-2023-05-31",
+        max_tokens: 1200,
+        messages: [
+          {
+            role: "user",
+            content: [
+              {
+                type: "text",
+                text: prompt,
+              },
+            ],
+          },
+        ],
+      }),
+    },
+  };
+}
+
+export function response(ctx) {
+  if (ctx.error) {
+    return {
+      body: "",
+      error: ctx.error.message || JSON.stringify(ctx.error),
     };
   }
-  
-  export function response(ctx) {
-    // Parse the response body
-    const parsedBody = JSON.parse(ctx.result.body);
-    // Extract the text content from the response
-    const res = {
-      body: parsedBody.content[0].text,
+
+  try {
+    const parsedBody =
+      typeof ctx.result.body === "string"
+        ? JSON.parse(ctx.result.body)
+        : ctx.result.body;
+
+    const recipe = parsedBody?.content?.find(
+      (item) => item.type === "text"
+    )?.text;
+
+    if (!recipe) {
+      return {
+        body: "",
+        error: `Unexpected Bedrock response: ${JSON.stringify(parsedBody)}`,
+      };
+    }
+
+    return {
+      body: recipe,
+      error: null,
     };
-    // Return the response
-    return res;
+  } catch (error) {
+    return {
+      body: "",
+      error: `Bedrock response parsing failed: ${String(error)}`,
+    };
   }
+}

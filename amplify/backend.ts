@@ -1,6 +1,6 @@
 import { defineBackend } from "@aws-amplify/backend";
 import { data } from "./data/resource";
-import { PolicyStatement } from "aws-cdk-lib/aws-iam";
+import { PolicyStatement, Effect } from "aws-cdk-lib/aws-iam";
 import { auth } from "./auth/resource";
 
 const backend = defineBackend({
@@ -10,10 +10,10 @@ const backend = defineBackend({
 
 const bedrockDataSource = backend.data.resources.graphqlApi.addHttpDataSource(
   "bedrockDS",
-  "https://bedrock-runtime.us-east-1.amazonaws.com",
+  "https://bedrock-runtime.ap-south-1.amazonaws.com",
   {
     authorizationConfig: {
-      signingRegion: "us-east-1",
+      signingRegion: "ap-south-1",
       signingServiceName: "bedrock",
     },
   }
@@ -21,10 +21,12 @@ const bedrockDataSource = backend.data.resources.graphqlApi.addHttpDataSource(
 
 bedrockDataSource.grantPrincipal.addToPrincipalPolicy(
   new PolicyStatement({
-    resources: [
-      "arn:aws:bedrock:ap-south-1:854793094045:inference-profile/global.anthropic.claude-sonnet-5",
-      "arn:aws:bedrock:*::foundation-model/anthropic.claude-sonnet-5",
-    ],
+    effect: Effect.ALLOW,
     actions: ["bedrock:InvokeModel"],
+    resources: [
+      "arn:aws:bedrock:ap-south-1:854793094045:inference-profile/global.anthropic.claude-sonnet-4-6",
+      "arn:aws:bedrock:ap-south-1::foundation-model/anthropic.claude-sonnet-4-6",
+      "arn:aws:bedrock:::foundation-model/anthropic.claude-sonnet-4-6",
+    ],
   })
 );
